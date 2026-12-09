@@ -1,24 +1,15 @@
-import os
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from scanner import scan_source
 from parser import parse_source
 
 app = FastAPI(title="SIFT Token Factory API", version="1.0.0")
-
-# Set CORS_ORIGINS on the hosting provider to your deployed frontend origin(s),
-# comma-separated. Example: https://your-sift-site.vercel.app
-_origins = [origin.strip().rstrip("/") for origin in os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if origin.strip()]
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=_origins,
-    allow_credentials=False,
-    allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["Content-Type", "Authorization"],
-)
+FRONTEND_DIST = Path(__file__).resolve().parent.parent / "dist"
 
 
 @app.get("/health")
@@ -42,3 +33,17 @@ def scan(req: ScanRequest):
 def parse(req: ScanRequest):
     """Phase 2: scanner -> SLR(1) parser. Returns trace, tree or the first syntax error."""
     return parse_source(req.source)
+
+
+if (FRONTEND_DIST / "assets").is_dir():
+    app.mount("/assets", StaticFiles(directory=FRONTEND_DIST / "assets"), name="assets")
+
+
+@app.get("/{full_path:path}", include_in_schema=False)
+def frontend(full_path: str):
+    if full_path == "api" or full_path.startswith("api/"):
+        raise HTTPException(status_code=404, detail="Not Found")
+    index = FRONTEND_DIST / "index.html"
+    if not index.is_file():
+        raise HTTPException(status_code=404, detail="Frontend production build not found")
+    return FileResponse(index)

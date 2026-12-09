@@ -3,7 +3,6 @@ import { TOKEN_TYPES } from '../types';
 import { demoScan } from '../demo/demoScanner';
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
 
 /**
  * THE integration point.
@@ -15,7 +14,7 @@ export async function scan(source: string, mode: 'demo' | 'live'): Promise<ScanR
     await sleep(250);
     return demoScan(source);
   }
-  const res = await fetch(`${API_BASE_URL}/api/scan`, {
+  const res = await fetch('/api/scan', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ source }),

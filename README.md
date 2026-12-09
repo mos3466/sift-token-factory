@@ -10,7 +10,7 @@ Phase 2 adds a **Parse** tab (Shift–Reduce trace, `Parsing successful`, parse 
 
 ## DEMO vs LIVE
 - **DEMO** (default): `src/demo/demoScanner.ts` is a rough stand-in so the factory has data. Everything is labelled DEMO MODE. It is *not* your compiler.
-- **LIVE API**: the frontend sends `POST /api/scan`; Vite proxies `/api` to `http://127.0.0.1:8000`.
+- **LIVE API**: the frontend sends `POST /api/scan` to the same origin. During local development Vite proxies `/api` to `http://127.0.0.1:8000`.
 
 ### Connect your Python scanner
 ```
@@ -43,7 +43,7 @@ Response:
 | `src/theme.ts` | category colours and error labels |
 
 ## Phase 2 — Parse tab
-Run both servers (two terminals):
+For local development, run both servers (two terminals):
 ```
 # 1) Python API (scanner + SLR(1) parser)
 cd server && pip install -r requirements.txt && uvicorn app:app --port 8000 --reload
@@ -62,27 +62,17 @@ Tests: `python tests/parser/run_tests.py` (add `--api` while the server runs). R
 | `server/parser.py` | grammar, FIRST/FOLLOW, LR(0), SLR(1) table, driver |
 | `src/components/ParseView.tsx`, `src/api/parseApi.ts`, `src/demo/parseExamples.ts` | Parse tab |
 
-## Deploy (public link)
+## Deploy as one Render Docker service
 
-The Python API and the Vite frontend must both be hosted. A static frontend alone cannot run the Python parser. This repository includes `render.yaml` for the API service.
+The Dockerfile builds the Vite production frontend, installs the Python dependencies, and runs both through one FastAPI service. FastAPI serves the built frontend and the scanner/parser API from the same origin, so production requires no `VITE_API_BASE_URL`, `CORS_ORIGINS`, or second hosting provider. Render provides HTTPS for the public service URL; camera access in browsers is permitted only in a secure context (HTTPS or localhost).
 
-### 1) Deploy the Python API on Render
-1. Push this project to a GitHub repository.
-2. In Render, choose **New → Blueprint** and select the repository (Render reads `render.yaml`).
-3. Wait for the `sift-parser-api` service to become live. Check `https://YOUR-API.onrender.com/health`; it should return `status: ok`.
-4. In the API service environment settings, add `CORS_ORIGINS` with your exact frontend origin, for example `https://your-site.vercel.app` (no trailing slash).
+1. Push the repository, including `Dockerfile` and `render.yaml`, to GitHub.
+2. In Render, select **New → Blueprint**, choose the repository, and apply the `sift-token-factory` web service defined in `render.yaml`.
+3. If creating the service manually instead, choose **New → Web Service → Docker**, select the repository root as the root directory, and use the repository's `Dockerfile`. Do not enter separate build or start commands.
+4. No environment variables or disk are required. Render provides `PORT`; the container listens on `0.0.0.0`.
+5. After deploy, verify `https://YOUR-SERVICE.onrender.com/health` returns `{"status":"ok","service":"sift-parser-api"}`, then open the same HTTPS origin and try **LIVE API** on Scan and **Run Parser** on Parse.
 
-### 2) Deploy the frontend on Vercel
-1. Import the same GitHub repository into Vercel. Keep the project root as the repository root.
-2. Add the environment variable `VITE_API_BASE_URL` with the API origin from Render, for example `https://sift-parser-api.onrender.com` (no `/api` at the end).
-3. Deploy or redeploy after adding the variable.
-
-### 3) Verify
-- Open `https://YOUR-API.onrender.com/health` and confirm it returns JSON with `"status":"ok"`.
-- Open the deployed frontend and try the **Parse** tab.
-- If the browser reports a CORS error, make sure `CORS_ORIGINS` exactly matches the frontend domain, save, and redeploy/restart the API.
-
-**Important:** Render's free web services may sleep after inactivity, so the first request can take a little time while the API wakes up. The local Vite proxy in `vite.config.ts` is only for local development; production uses `VITE_API_BASE_URL`.
+The service also keeps `/health` available for Render health checks. Free Render services may sleep after inactivity, so the first request can be delayed while the service wakes.
 
 ### Run locally
 Start the API in one terminal: `cd server && pip install -r requirements.txt && uvicorn app:app --host 127.0.0.1 --port 8000 --reload`. Start the frontend in another terminal: `npm install && npm run dev`.

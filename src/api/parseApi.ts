@@ -12,15 +12,9 @@ export interface ParseResult {
   stats: { productions: number; states: number; conflicts: number };
 }
 
-/**
- * Set VITE_API_BASE_URL to the deployed Python API origin when frontend and
- * backend are hosted separately. Leave it empty for same-origin deployments.
- */
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
-
 /** Phase 2 integration point: POST /api/parse { source } -> Python scanner + SLR(1) parser. */
 export async function parse(source: string): Promise<ParseResult> {
-  const res = await fetch(`${API_BASE_URL}/api/parse`, {
+  const res = await fetch('/api/parse', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ source }),
