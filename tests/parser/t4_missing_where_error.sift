@@ -1,0 +1,5 @@
+analysis Oops
+  load sales from "sales.csv" with (city text, amount number)
+  keep sales price > 100
+  show sales
+end

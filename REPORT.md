@@ -1,0 +1,239 @@
+# SIFT — Phase 2 Report: Grammar and SLR(1) Parser
+
+**Course project:** Sift, a Simple Language for Data Scientists  **Phase 2 — Parser (5 marks)**
+Team: _(write team name and student IDs here)_
+
+## 1. What was built
+| Item | Where |
+|---|---|
+| Scanner (Phase 1, Python `re`, one RE per token class) | `server/scanner.py` |
+| SLR(1) table builder + shift–reduce driver (own code, no Yacc/Bison/ANTLR/PLY/Lark) | `server/parser.py` |
+| API: `POST /api/scan`, `POST /api/parse` | `server/app.py` |
+| **Parse** tab next to the Token Factory (**Scan**) tab | `src/components/ParseView.tsx`, `src/App.tsx` |
+| 5 test programs + runner | `tests/parser/` |
+| Real screenshots of the running site | `screenshots/` |
+
+The grammar is the one given in section 4.1 of the course sheet (35 productions, numbered 0–34, augmented with `S' → program`).
+The program builds it and reports **35 productions, 83 LR(0) states, 0 conflicts**, which matches the numbers in the course sheet.
+
+## 2. FIRST and FOLLOW
+Computed by `compute_first` / `compute_follow` in `parser.py` (ε written as `ε`, end marker `$`).
+
+| Non-terminal | FIRST | FOLLOW |
+|---|---|---|
+| S' | { ANALYSIS } | { $ } |
+| program | { ANALYSIS } | { $ } |
+| stmts | { ID, IF, KEEP, LET, LOAD, PLOT, SHOW, SORT, ε } | { DONE, END, ID, IF, KEEP, LET, LOAD, OTHERWISE, PLOT, SHOW, SORT } |
+| stmt | { ID, IF, KEEP, LET, LOAD, PLOT, SHOW, SORT } | { DONE, END, ID, IF, KEEP, LET, LOAD, OTHERWISE, PLOT, SHOW, SORT } |
+| cols | { ID } | { ), , } |
+| col | { ID } | { ), , } |
+| type | { NUMBER_T, TEXT_T } | { ), , } |
+| order | { ASC, DESC } | { DONE, END, ID, IF, KEEP, LET, LOAD, OTHERWISE, PLOT, SHOW, SORT } |
+| kind | { BAR, LINE } | { ID } |
+| cond | { (, ID, NUMLIT, STRLIT } | { DONE, END, ID, IF, KEEP, LET, LOAD, OTHERWISE, PLOT, SHOW, SORT, THEN } |
+| expr | { (, ID, NUMLIT, STRLIT } | { ), +, -, DONE, END, ID, IF, KEEP, LET, LOAD, OTHERWISE, PLOT, RELOP, SHOW, SORT, THEN } |
+| term | { (, ID, NUMLIT, STRLIT } | { ), *, +, -, /, DONE, END, ID, IF, KEEP, LET, LOAD, OTHERWISE, PLOT, RELOP, SHOW, SORT, THEN } |
+| factor | { (, ID, NUMLIT, STRLIT } | { ), *, +, -, /, DONE, END, ID, IF, KEEP, LET, LOAD, OTHERWISE, PLOT, RELOP, SHOW, SORT, THEN } |
+
+## 3. LR(0) automaton for the expression part (productions 23–31 and 34, `S' → expr`)
+> The course asks for this part **by hand**. The listing below is a reference computed by the program so the hand-drawn diagram can be checked against it. It has **18 states** (the "about 12" in the course sheet is the classic example with two operators and two factors; Sift has `+ -`, `* /` and four factor forms, so 6 more states appear).
+
+Expression automaton: 18 LR(0) states
+
+**I0**
+
+- S' → • expr
+- expr → • expr + term
+- expr → • expr - term
+- expr → • term
+- term → • term * factor
+- term → • term / factor
+- term → • factor
+- factor → • NUMLIT
+- factor → • STRLIT
+- factor → • ID
+- factor → • ( expr )
+
+GOTO: (→I7, ID→I6, NUMLIT→I4, STRLIT→I5, expr→I1, factor→I3, term→I2
+
+**I1**
+
+- S' → expr •
+- expr → expr • + term
+- expr → expr • - term
+
+GOTO: +→I8, -→I9
+
+**I2**
+
+- expr → term •
+- term → term • * factor
+- term → term • / factor
+
+GOTO: *→I10, /→I11
+
+**I3**
+
+- term → factor •
+
+GOTO: —
+
+**I4**
+
+- factor → NUMLIT •
+
+GOTO: —
+
+**I5**
+
+- factor → STRLIT •
+
+GOTO: —
+
+**I6**
+
+- factor → ID •
+
+GOTO: —
+
+**I7**
+
+- expr → • expr + term
+- expr → • expr - term
+- expr → • term
+- term → • term * factor
+- term → • term / factor
+- term → • factor
+- factor → • NUMLIT
+- factor → • STRLIT
+- factor → • ID
+- factor → • ( expr )
+- factor → ( • expr )
+
+GOTO: (→I7, ID→I6, NUMLIT→I4, STRLIT→I5, expr→I12, factor→I3, term→I2
+
+**I8**
+
+- expr → expr + • term
+- term → • term * factor
+- term → • term / factor
+- term → • factor
+- factor → • NUMLIT
+- factor → • STRLIT
+- factor → • ID
+- factor → • ( expr )
+
+GOTO: (→I7, ID→I6, NUMLIT→I4, STRLIT→I5, factor→I3, term→I13
+
+**I9**
+
+- expr → expr - • term
+- term → • term * factor
+- term → • term / factor
+- term → • factor
+- factor → • NUMLIT
+- factor → • STRLIT
+- factor → • ID
+- factor → • ( expr )
+
+GOTO: (→I7, ID→I6, NUMLIT→I4, STRLIT→I5, factor→I3, term→I14
+
+**I10**
+
+- term → term * • factor
+- factor → • NUMLIT
+- factor → • STRLIT
+- factor → • ID
+- factor → • ( expr )
+
+GOTO: (→I7, ID→I6, NUMLIT→I4, STRLIT→I5, factor→I15
+
+**I11**
+
+- term → term / • factor
+- factor → • NUMLIT
+- factor → • STRLIT
+- factor → • ID
+- factor → • ( expr )
+
+GOTO: (→I7, ID→I6, NUMLIT→I4, STRLIT→I5, factor→I16
+
+**I12**
+
+- expr → expr • + term
+- expr → expr • - term
+- factor → ( expr • )
+
+GOTO: )→I17, +→I8, -→I9
+
+**I13**
+
+- expr → expr + term •
+- term → term • * factor
+- term → term • / factor
+
+GOTO: *→I10, /→I11
+
+**I14**
+
+- expr → expr - term •
+- term → term • * factor
+- term → term • / factor
+
+GOTO: *→I10, /→I11
+
+**I15**
+
+- term → term * factor •
+
+GOTO: —
+
+**I16**
+
+- term → term / factor •
+
+GOTO: —
+
+**I17**
+
+- factor → ( expr ) •
+
+GOTO: —
+
+## 4. Full ACTION / GOTO table
+Generated by our own `build_tables()` (canonical LR(0) collection + SLR(1) rules: reduce `A → α•` on every terminal in FOLLOW(A)). The complete 83-row table is in `docs/slr_table.csv`. Three rows explained:
+
+* **State 3** (after `analysis ID`): items `program → ANALYSIS ID • stmts END`, `stmts → •stmts stmt`, `stmts → •ε`. The only possible move is the empty production, so the row is *reduce 3 (`stmts → ε`)* on every token in FOLLOW(stmts) = `DONE END ID IF KEEP LET LOAD OTHERWISE PLOT SHOW SORT`. After the reduce, GOTO[3, stmts] = 4.
+* **State 23** (after an `ID` inside an expression): items `factor → ID •`, `factor → ID • ( ID )`, `factor → ID • ( ID . ID )`. On `(` the table **shifts** to state 41 (it is `count(...)` or `mean(...)`); on every token in FOLLOW(factor) it **reduces** by 31 (`factor → ID`). `(` is not in FOLLOW(factor), so there is no shift/reduce conflict — this is why the grammar is SLR(1).
+* **State 57** (inside an `if … then` body after some statements): the row shifts `ID LOAD LET KEEP SORT SHOW PLOT IF` (another statement starts), shifts `DONE` (→ state 66, close the `if`) and shifts `OTHERWISE` (→ state 67, start the second body).
+
+State 1 (`S' → program •`) has `ACTION[1,$] = accept`.
+
+## 5. The parser driver (`parse_tokens` in `parser.py`)
+1. The Phase 1 tokens are mapped to grammar terminals (`IDENTIFIER → ID`, `NUMBER → NUMLIT`, `TEXT → STRLIT`, `=` → `ASSIGN`, the six comparisons → `RELOP`, keyword `number`/`text` → `NUMBER_T`/`TEXT_T`).
+2. A stack of `(state, symbol, tree node)` and a loop that reads `ACTION[state][lookahead]`: **shift** pushes, **reduce** pops |β| entries and pushes `GOTO`, **accept** ends, a missing entry is a syntax error.
+3. Every step is recorded as **Step / Stack / Input / Action**. On accept the program prints `Parsing successful` and the parse tree as indented text.
+4. **First syntax error → stop.** The message is `Line N: I expected …, but found …`. An SLR row also lists the FOLLOW tokens of pending reductions, which can name tokens that would fail a few reductions later, so `viable_terminals` replays only the reductions on a copy of the state stack and keeps the tokens that really reach a shift. If the program has lexical errors the parser is not started (Phase 3 rule: stop at the first phase that finds errors) and the Parse tab says so.
+
+## 6. Tests — 3 correct, 2 with syntax errors
+Run: `python tests/parser/run_tests.py --api` (all 5 pass directly and through the HTTP API). Screenshots were taken from the running site (headless Chromium, Vite + FastAPI).
+
+| # | File | Expected | Result |
+|---|---|---|---|
+| T1 | `t1_grades_ok.sift` (course sample) | Parsing successful | ✓ 175 steps |
+| T2 | `t2_maths_ok.sift` (precedence, brackets, `max(sales.amount)`) | Parsing successful | ✓ 121 steps |
+| T3 | `t3_nested_ok.sift` (UPPER-case, nested if/otherwise, assignment, line plot) | Parsing successful | ✓ 118 steps |
+| T4 | `t4_missing_where_error.sift` | Line 3: I expected where, but found price. | ✓ stops after 26 steps |
+| T5 | `t5_missing_then_error.sift` | Line 4: I expected then, but found show. | ✓ stops after 24 steps |
+
+![T1 trace](screenshots/01_T1_grades_ok_trace.png)
+![T1 tree](screenshots/01_T1_grades_ok_tree.png)
+![T2](screenshots/02_T2_maths_ok_trace.png)
+![T3 trace](screenshots/03_T3_nested_ok_trace.png)
+![T3 tree](screenshots/03_T3_nested_ok_tree.png)
+![T4 syntax error](screenshots/04_T4_missing_where_error_trace.png)
+![T5 syntax error](screenshots/05_T5_missing_then_error_trace.png)
+![Scan tab and Token Factory still working](screenshots/00_scan_tab_token_factory.png)
+
+## 7. Declaration of AI tools (course rule)
+An AI assistant (Claude) wrote `server/scanner.py`, `server/parser.py`, the Parse tab and the tests, and generated the FIRST/FOLLOW listing, the expression automaton listing and the table in `docs/`. The team must be able to explain this code at the viva, and must draw the expression automaton by hand.

@@ -1,0 +1,11 @@
+# precedence, brackets and aggregates
+analysis Maths
+  load sales from "sales.csv" with (city text, amount number)
+  let a = 10 + 2.5 * (3 - 1)
+  let b = a / 4 - 1
+  let best = max(sales.amount)
+  show "Best sale: " + best
+  if b < a then
+    show "b is smaller"
+  done
+end

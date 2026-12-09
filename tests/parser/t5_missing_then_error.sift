@@ -1,0 +1,6 @@
+analysis Oops
+  let avg = 70
+  if avg > 80
+    show "Great class!"
+  done
+end
