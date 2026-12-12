@@ -1,7 +1,7 @@
-# SIFT — The Token Factory (Phase 1 scanner + Phase 2 parser)
+# SIFT — The Token Factory (Phases 1–3)
 
 An animated isometric factory that visualises a compiler scanner. React + TypeScript + SVG/CSS animation + Web Audio.
-Phase 2 adds a **Parse** tab (Shift–Reduce trace, `Parsing successful`, parse tree, first syntax error). **Not included:** semantic checker and code generator (Phase 3).
+Phase 2 adds a **Parse** tab (Shift–Reduce trace, `Parsing successful`, parse tree, first syntax error). Phase 3 adds semantic analysis, a scoped symbol table, type checking, and Python code generation in the **Phase 3** tab.
 
 ## Run in VS Code
 1. Install Node.js 18+. Open this folder in VS Code (`File → Open Folder`).
@@ -61,6 +61,14 @@ Tests: `python tests/parser/run_tests.py` (add `--api` while the server runs). R
 | `server/scanner.py` | Phase 1 scanner (`re`, longest match) |
 | `server/parser.py` | grammar, FIRST/FOLLOW, LR(0), SLR(1) table, driver |
 | `src/components/ParseView.tsx`, `src/api/parseApi.ts`, `src/demo/parseExamples.ts` | Parse tab |
+
+## Phase 3 — Semantic analysis and code generation
+
+The **Phase 3** tab sends the current Sift program to `POST /api/phase3`. The server runs the existing scanner and parser first; only syntactically valid programs proceed to semantic analysis. The UI shows declared tables, columns, and variables, semantic diagnostics, and generated Python. Python is generated only when semantic checking succeeds.
+
+The pipeline modules are `server/symbol_table.py`, `server/type_checker.py`, `server/code_generator.py`, and `server/phase3_pipeline.py`. They consume the existing parser tree format; `server/scanner.py` and `server/parser.py` remain unchanged. The generator handles LOAD, LET, assignment, KEEP, SORT, SHOW, PLOT, IF/OTHERWISE, arithmetic, comparisons, and the aggregate functions used by the examples (`count`, `mean`, `sum`, `max`).
+
+Run the Phase 3 tests with `python tests/parser/test_phase3.py`. Generated programs require pandas and matplotlib when executed; those are not server dependencies because the application displays generated code rather than running it.
 
 ## Deploy as one Render Docker service
 

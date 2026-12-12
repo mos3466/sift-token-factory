@@ -149,4 +149,12 @@ td{padding:5px 10px;border-top:1px solid #f6e3ec}
 .treeWrap{padding:8px 0;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px}
 .treeRow{line-height:21px;border-left:2px solid #f3b9d6;margin-left:8px;color:#7a3a8a;white-space:pre}
 .treeRow.leaf{color:var(--ink);font-weight:600}
+.phase3Panel{gap:2px}
+.phase3Output{height:460px;max-height:460px}
+.phase3Output table{table-layout:fixed}
+.phase3Output th,.phase3Output td{overflow-wrap:anywhere}
+.phase3Diagnostics{list-style:none;margin:0;padding:10px;display:grid;gap:8px}
+.phase3Diagnostics li{background:#fff0f2;border:2px solid #ff9aa9;border-radius:12px;padding:8px 10px}
+.phase3Message{padding:14px;color:#b51f46;font-weight:600}
+.phase3Code{height:460px;max-height:460px;overflow:auto;margin:0;padding:14px;border:2px solid #f3d4e3;border-radius:12px;background:var(--plum);color:#f4eaff;font:13px/1.6 'JetBrains Mono',ui-monospace,monospace;white-space:pre}
 @media(max-width:1000px){.parseGrid{grid-template-columns:1fr}}

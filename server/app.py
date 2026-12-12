@@ -7,6 +7,7 @@ from pydantic import BaseModel
 
 from scanner import scan_source
 from parser import parse_source
+from phase3_pipeline import analyze
 
 app = FastAPI(title="SIFT Token Factory API", version="1.0.0")
 FRONTEND_DIST = Path(__file__).resolve().parent.parent / "dist"
@@ -33,6 +34,12 @@ def scan(req: ScanRequest):
 def parse(req: ScanRequest):
     """Phase 2: scanner -> SLR(1) parser. Returns trace, tree or the first syntax error."""
     return parse_source(req.source)
+
+
+@app.post("/api/phase3")
+def phase3(req: ScanRequest):
+    """Run scanner, SLR(1) parser, semantic analysis, and Python generation in order."""
+    return analyze(req.source)
 
 
 if (FRONTEND_DIST / "assets").is_dir():

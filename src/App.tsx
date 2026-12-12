@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import FactoryScene, { QcState } from './scene/FactoryScene';
 import Editor from './components/Editor';
 import ParseView from './components/ParseView';
+import Phase3View from './components/Phase3View';
 import { TokensPanel, InventoryPanel, QcPanel, itemsFrom } from './components/Panels';
 import { scan } from './api/scanApi';
 import { sfx } from './audio/sfx';
@@ -30,7 +31,7 @@ export default function App() {
   const [skip, setSkip] = useState(false);
   const [apiError, setApiError] = useState('');
   const [spec, setSpec] = useState(false);
-  const [tab, setTab] = useState<'scan' | 'parse'>('scan');
+  const [tab, setTab] = useState<'scan' | 'parse' | 'phase3'>('scan');
 
   const busy = phase === 'scanning' || phase === 'starting' || phase === 'running';
 
@@ -78,12 +79,15 @@ export default function App() {
         </div>
         <button className="round" onClick={toggleMute} aria-label={muted ? 'Unmute' : 'Mute'} title={muted ? 'Unmute' : 'Mute'}>{muted ? '🔇' : '🔊'}</button>
         <button className="round" onClick={() => setSpec(true)} aria-label="Language spec" title="Language spec">📘</button>
-        <div className="chip phaseChip">{tab === 'scan' ? 'Phase 1 • Scanner' : 'Phase 2 • Parser'}</div>
+        <div className="chip phaseChip">
+          {tab === 'scan' ? 'Phase 1 • Scanner' : tab === 'parse' ? 'Phase 2 • Parser' : 'Phase 3 • Semantics & Codegen'}
+        </div>
       </header>
 
       <nav className="tabs" role="tablist" aria-label="Compiler phase">
         <button role="tab" aria-selected={tab === 'scan'} className={tab === 'scan' ? 'sel' : ''} onClick={() => setTab('scan')}>🏭 Scan</button>
         <button role="tab" aria-selected={tab === 'parse'} className={tab === 'parse' ? 'sel' : ''} onClick={() => setTab('parse')}>🌳 Parse</button>
+        <button role="tab" aria-selected={tab === 'phase3'} className={tab === 'phase3' ? 'sel' : ''} onClick={() => setTab('phase3')}>⚙ Phase 3</button>
       </nav>
 
       <div className="scanTab" style={{ display: tab === 'scan' ? 'block' : 'none' }}>
@@ -129,6 +133,7 @@ export default function App() {
       </div>
 
       {tab === 'parse' && <ParseView code={code} setCode={setCode} />}
+      {tab === 'phase3' && <Phase3View code={code} setCode={setCode} />}
 
       {spec && (
         <div className="modal" onClick={() => setSpec(false)}>

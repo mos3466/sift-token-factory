@@ -1,4 +1,4 @@
-# SIFT — Phase 2 Report: Grammar and SLR(1) Parser
+# SIFT — Compiler Phases 1–3 Report
 
 **Course project:** Sift, a Simple Language for Data Scientists  **Phase 2 — Parser (5 marks)**
 Team: _(write team name and student IDs here)_
@@ -237,3 +237,20 @@ Run: `python tests/parser/run_tests.py --api` (all 5 pass directly and through t
 
 ## 7. Declaration of AI tools (course rule)
 An AI assistant (Claude) wrote `server/scanner.py`, `server/parser.py`, the Parse tab and the tests, and generated the FIRST/FOLLOW listing, the expression automaton listing and the table in `docs/`. The team must be able to explain this code at the viva, and must draw the expression automaton by hand.
+
+## 8. Phase 3 — Semantic analysis and code generation
+
+The Phase 3 work files were integrated into the existing application; the scanner and parser, including their grammar and Parse tab, were left unchanged. The new **Phase 3** tab calls `POST /api/phase3`, which runs the existing scanner and parser before the semantic and code-generation passes.
+
+| Item | Where |
+|---|---|
+| Scoped symbol table for tables, columns, and variables | `server/symbol_table.py` |
+| Declaration, table/column, expression, and type checks | `server/type_checker.py` |
+| Python translation for the supported Sift statements and expressions | `server/code_generator.py` |
+| Scanner → parser → semantic checker → generator orchestration | `server/phase3_pipeline.py`, `server/app.py` |
+| Phase 3 results, symbol table, diagnostics, and generated code UI | `src/components/Phase3View.tsx`, `src/api/phase3Api.ts` |
+| Focused Phase 3 integration tests | `tests/parser/test_phase3.py` |
+
+Code generation is stopped when scanning/parsing fails or semantic diagnostics are reported. The included examples exercise KEEP filters, table columns, arithmetic and aggregate expressions, nested IF/OTHERWISE, assignment, sorting, showing values, and plotting. Tests are run with `python tests/parser/test_phase3.py`; they also compile generated Python to check its syntax without executing generated programs.
+
+The supplied Phase 3 README identifies the included Python files as an untested integration draft and specifically calls out KEEP, IF/OTHERWISE, and complete expression translation for validation. No separate instructor Phase 3 rubric was present in the supplied archive, so this section records the behavior implemented from that draft and the existing Phase 2 language/examples rather than claiming unprovided grading criteria.
