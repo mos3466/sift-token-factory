@@ -62,7 +62,7 @@ export function QcPanel({ phase, errors, expected, result }: { phase: Phase; err
             <em>{e.message}</em></li>
         ))}
       </ul>
-      {result && <div className="srcNote">{result.source === 'demo' ? 'DEMO results — not from the real compiler' : 'Results from your Python scanner'}</div>}
+      {result && <div className="srcNote">Results from your Python scanner</div>}
     </div>
   );
 }

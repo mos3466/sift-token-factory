@@ -1,6 +1,11 @@
 import { useRef } from 'react';
-import { KEYWORDS } from '../demo/demoScanner';
 import { EXAMPLES } from '../demo/examples';
+
+const KEYWORDS = new Set([
+  'analysis', 'end', 'load', 'from', 'with', 'let', 'keep', 'where', 'sort', 'by',
+  'asc', 'desc', 'show', 'plot', 'bar', 'line', 'if', 'then', 'otherwise', 'done',
+  'number', 'text',
+]);
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 

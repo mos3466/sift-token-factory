@@ -1,19 +1,10 @@
 import type { ScanResult, TokenType } from '../types';
 import { TOKEN_TYPES } from '../types';
-import { demoScan } from '../demo/demoScanner';
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
- * THE integration point.
- *  - 'demo': runs the browser-side DEMO scanner (NOT your compiler).
- *  - 'live': POST /api/scan  { "source": "<sift code>" }  -> your Python scanner.
+ * POST /api/scan { "source": "<sift code>" } -> the Python scanner.
  */
-export async function scan(source: string, mode: 'demo' | 'live'): Promise<ScanResult> {
-  if (mode === 'demo') {
-    await sleep(250);
-    return demoScan(source);
-  }
+export async function scan(source: string): Promise<ScanResult> {
   const res = await fetch('/api/scan', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

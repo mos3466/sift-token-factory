@@ -8,7 +8,7 @@ import { scan } from './api/scanApi';
 import { sfx } from './audio/sfx';
 import { EXAMPLES } from './demo/examples';
 import { TOKEN_TYPES } from './types';
-import type { Item, Mode, Phase, ScanResult } from './types';
+import type { Item, Phase, ScanResult } from './types';
 
 const STATUS: Record<Phase, string> = {
   idle: 'Factory idle — write some Sift and press Start.',
@@ -20,7 +20,6 @@ const STATUS: Record<Phase, string> = {
 
 export default function App() {
   const [code, setCode] = useState(EXAMPLES[0].code);
-  const [mode, setMode] = useState<Mode>('demo');
   const [muted, setMuted] = useState(false);
   const [phase, setPhase] = useState<Phase>('idle');
   const [result, setResult] = useState<ScanResult | null>(null);
@@ -39,7 +38,7 @@ export default function App() {
     if (busy) return;
     sfx.init(); setApiError(''); setPhase('scanning');
     let res: ScanResult;
-    try { res = await scan(code, mode); }
+    try { res = await scan(code); }
     catch (e) {
       setApiError(`${(e as Error).message}. Is your Python server running on port 8000?`);
       setPhase('idle'); sfx.error(); return;
@@ -73,10 +72,7 @@ export default function App() {
         <div className="logo"><b>SIFT</b><span>The Token Factory</span></div>
         <div className="plaque">Where Code Becomes Tokens.</div>
         <div className="spacer" />
-        <div className="seg" role="group" aria-label="Scanner source">
-          <button className={mode === 'demo' ? 'sel' : ''} disabled={busy} onClick={() => setMode('demo')}>DEMO</button>
-          <button className={mode === 'live' ? 'sel' : ''} disabled={busy} onClick={() => setMode('live')}>LIVE API</button>
-        </div>
+        <div className="chip phaseChip">LIVE API</div>
         <button className="round" onClick={toggleMute} aria-label={muted ? 'Unmute' : 'Mute'} title={muted ? 'Unmute' : 'Mute'}>{muted ? '🔇' : '🔊'}</button>
         <button className="round" onClick={() => setSpec(true)} aria-label="Language spec" title="Language spec">📘</button>
         <div className="chip phaseChip">
@@ -91,10 +87,8 @@ export default function App() {
       </nav>
 
       <div className="scanTab" style={{ display: tab === 'scan' ? 'block' : 'none' }}>
-      <div className={`banner ${mode}`}>
-        {mode === 'demo'
-          ? <><b>DEMO MODE</b> — tokens come from a rough in-browser stand-in, <u>not</u> your compiler. Switch to LIVE API once your Python scanner serves POST /api/scan.</>
-          : <><b>LIVE API</b> — results come from POST /api/scan (your Python scanner).</>}
+      <div className="banner live">
+        <b>LIVE API</b> — Scan results come from POST /api/scan (the Python scanner).
       </div>
       {apiError && <div className="banner err">⚠ {apiError}</div>}
 
@@ -106,7 +100,6 @@ export default function App() {
           <FactoryScene items={items} running={phase === 'running'} on={phase === 'starting' || phase === 'running'}
             starting={phase === 'starting'} runKey={runKey} skip={skip} qc={qc} qcPulse={landedErrors.length}
             lastError={lastErr} binCounts={binCounts} onSpawn={onSpawn} onLand={onLand} onFinish={onFinish} />
-          {mode === 'demo' && <div className="demoStamp">DEMO MODE</div>}
           <div className="stageBar">
             <button className="start" onClick={start} disabled={busy}>▶ {phase === 'done' ? 'Run Again' : 'Start Factory'}</button>
             {phase === 'running' && <button className="skip" onClick={() => setSkip(true)}>⏭ Skip</button>}

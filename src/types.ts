@@ -8,7 +8,7 @@ export interface SymbolEntry { name: string; firstLine: number }
 
 /** The response contract for POST /api/scan (see README). */
 export interface ScanResult {
-  source: 'demo' | 'api';
+  source: 'api';
   totalTokens: number;
   tokens: ScanToken[];
   symbolTable: SymbolEntry[];
@@ -21,4 +21,3 @@ export type Item =
   | { id: number; kind: 'error'; error: ScanError };
 
 export type Phase = 'idle' | 'scanning' | 'starting' | 'running' | 'done';
-export type Mode = 'demo' | 'live';

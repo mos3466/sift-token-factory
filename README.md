@@ -8,15 +8,14 @@ Phase 2 adds a **Parse** tab (Shift–Reduce trace, `Parsing successful`, parse 
 2. Terminal (`Ctrl+\``): `npm install` then `npm run dev`
 3. Open the printed URL (usually http://localhost:5173) and press **Start Factory**.
 
-## DEMO vs LIVE
-- **DEMO** (default): `src/demo/demoScanner.ts` is a rough stand-in so the factory has data. Everything is labelled DEMO MODE. It is *not* your compiler.
-- **LIVE API**: the frontend sends `POST /api/scan` to the same origin. During local development Vite proxies `/api` to `http://127.0.0.1:8000`.
+## Live scanner
+
+The Scan tab always uses the Python scanner through `POST /api/scan`. During local development Vite proxies `/api` to `http://127.0.0.1:8000`; start the API and frontend using the instructions below.
 
 ### Connect your Python scanner
 ```
 cd server
 pip install -r requirements.txt
-# implement scan_source() in scanner.py
 uvicorn app:app --port 8000 --reload
 ```
 Request: `{ "source": "analysis Grades ..." }`
@@ -52,7 +51,7 @@ npm install && npm run dev        # open http://localhost:5173
 ```
 Open the **Parse** tab, pick an example (T1–T5) or write code, press **Run Parser**.
 `POST /api/parse {"source": "..."}` → `{status: ok|syntax_error|lexical_error, message, trace[], tree, treeText, error{line,found,expected[]}}`.
-The Parse tab always uses the Python server (even when the Scan tab is in DEMO mode).
+The Parse and Phase 3 tabs use the same Python server.
 
 Tests: `python tests/parser/run_tests.py` (add `--api` while the server runs). Report: `REPORT.md`. Reference data: `docs/`. Regenerate it with `python tools/gen_report_data.py`.
 
